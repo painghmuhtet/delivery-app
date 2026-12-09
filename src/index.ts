@@ -16,20 +16,21 @@ export default {
       'Access-Control-Allow-Headers': 'Content-Type, Authorization',
       'Vary': 'Origin'
     };
-    if (origin && allowedOrigins.has(origin.replace(/\/$/, ''))) {
-      corsHeaders['Access-Control-Allow-Origin'] = origin;
-    }
-
+    if (origin && allowedOrigins.has(origin.replace(/\/$/, ''))) corsHeaders['Access-Control-Allow-Origin'] = origin;
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders });
 
     try {
       const path = new URL(request.url).pathname;
-      let response: Response | null = null;
-      if (path.startsWith('/api/auth')) {
-        response = await handleAuthRoutes(request, env, path);
-      } else if (path.startsWith('/api/deliveries')) {
-        response = await handleDeliveryRoutes(request, env, path);
+      if (path === '/health' || path === '/api/health') {
+        await env.DB.prepare('SELECT 1 AS ok').first();
+        const response = Response.json({ status: 'ok', service: 'delivery-api' });
+        for (const [key, value] of Object.entries(corsHeaders)) response.headers.set(key, value);
+        return response;
       }
+
+      let response: Response | null = null;
+      if (path.startsWith('/api/auth')) response = await handleAuthRoutes(request, env, path);
+      else if (path.startsWith('/api/deliveries')) response = await handleDeliveryRoutes(request, env, path);
       if (!response) response = Response.json({ error: 'Route not found' }, { status: 404 });
       for (const [key, value] of Object.entries(corsHeaders)) response.headers.set(key, value);
       return response;
