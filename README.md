@@ -19,7 +19,7 @@ Cloudflare Workers API for the F.J. delivery application in the United States.
    - `npx wrangler d1 migrations apply delivery-app --remote`
 5. Deploy with `npm run deploy`.
 
-Do not deploy with placeholder secrets. Email verification requires a working Resend key and a verified sender domain.
+Do not deploy with placeholder secrets. Email verification requires a working Resend key and a verified sender domain. The production API refuses to simulate email delivery when the provider key is missing.
 
 ## Demo driver accounts
 
@@ -34,7 +34,9 @@ These credentials are public test credentials. Never reuse them for real account
 
 ## API endpoints
 
+- `GET /health` (D1-backed health check)
 - `POST /api/auth/register`
+- `POST /api/auth/resend-verification`
 - `POST /api/auth/login`
 - `POST /api/auth/verify`
 - `GET /api/deliveries` (Bearer token)
