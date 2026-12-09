@@ -1,5 +1,6 @@
 import { Env } from './types';
 import { handleAuthRoutes } from './routes/auth';
+import { handleDeliveryRoutes } from './routes/deliveries'; // အသစ်ထည့်
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
@@ -16,8 +17,11 @@ export default {
       const path = url.pathname;
       let response: Response | null = null;
 
+      // Routes ချိတ်ဆက်ခြင်း
       if (path.startsWith('/api/auth')) {
         response = await handleAuthRoutes(request, env, path);
+      } else if (path.startsWith('/api/deliveries')) {
+        response = await handleDeliveryRoutes(request, env, path);
       }
 
       if (!response) response = Response.json({ error: 'Route not found' }, { status: 404 });
