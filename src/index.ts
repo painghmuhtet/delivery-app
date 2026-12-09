@@ -1,6 +1,7 @@
 import { Env } from './types';
 import { handleAuthRoutes } from './routes/auth';
 import { handleDeliveryRoutes } from './routes/deliveries';
+import { handleAdminRoutes } from './routes/admin';
 
 export default {
   async fetch(request: Request, env: Env, _ctx: ExecutionContext): Promise<Response> {
@@ -31,6 +32,7 @@ export default {
       let response: Response | null = null;
       if (path.startsWith('/api/auth')) response = await handleAuthRoutes(request, env, path);
       else if (path.startsWith('/api/deliveries')) response = await handleDeliveryRoutes(request, env, path);
+      else if (path.startsWith('/api/admin')) response = await handleAdminRoutes(request, env, path);
       if (!response) response = Response.json({ error: 'Route not found' }, { status: 404 });
       for (const [key, value] of Object.entries(corsHeaders)) response.headers.set(key, value);
       return response;
