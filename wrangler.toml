@@ -10,7 +10,7 @@ R2_PUBLIC_URL = "https://cdn.mmapp.store"
 
 [[d1_databases]]
 binding = "DB"
-database_name = "delivery-db"
+database_name = "delivery-app"
 database_id = "cc97ac64-3474-4995-8201-c7572f38e3b3"
 
 [[r2_buckets]]
