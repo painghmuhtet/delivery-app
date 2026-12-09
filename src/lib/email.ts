@@ -19,7 +19,7 @@ export async function sendVerificationEmail(env: Env, toEmail: string, token: st
       'Content-Type': 'application/json'
     },
     body: JSON.stringify({
-      from: 'F.J. Delivery <noreply@mmapp.store>',
+      from: 'F.J. Delivery <noreply@cdn.mmapp.store>',
       to: [toEmail],
       subject: 'Verify your F.J. Delivery driver account',
       html: `<p>Welcome to F.J. Delivery.</p><p><a href="${verifyLink}">Verify your email address</a></p>`
@@ -27,7 +27,6 @@ export async function sendVerificationEmail(env: Env, toEmail: string, token: st
   });
 
   if (!response.ok) {
-    // Do not return provider response bodies, which may contain operational details.
     throw new Error('Unable to send verification email');
   }
 }
