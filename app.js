@@ -1,9 +1,6 @@
-const API_URL = "https://delivery-api.painghmuhtet.workers.dev"; 
+// 1. API URL ကို မင်း ချိတ်ထားတဲ့ Custom Domain အတိုင်း ပြောင်းထားပါတယ်
+const API_URL = "https://api.mmapp.store";
 
-// အောက်ကဟာတွေက မင်း ပို့ထားတဲ့ Code တွေ ဆက်သွားမယ်
-// --- Auth Logic ---
-async function login() {
-...
 // --- Auth Logic ---
 async function login() {
     const email = document.getElementById('email').value;
@@ -13,10 +10,9 @@ async function login() {
 
     btn.disabled = true;
     btn.innerText = 'Signing in...';
-    errorDiv.style.display = 'none';
+    if (errorDiv) errorDiv.style.display = 'none';
 
     try {
-        // API ခေါ်မယ် (မင်း ရဲ့ Worker URL နဲ့)
         const res = await fetch(`${API_URL}/api/auth/login`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -36,8 +32,12 @@ async function login() {
         loadDeliveries();
 
     } catch (err) {
-        errorDiv.innerText = err.message;
-        errorDiv.style.display = 'block';
+        if (errorDiv) {
+            errorDiv.innerText = err.message;
+            errorDiv.style.display = 'block';
+        } else {
+            alert(err.message);
+        }
     } finally {
         btn.disabled = false;
         btn.innerText = 'Sign in';
@@ -47,14 +47,16 @@ async function login() {
 function logout() {
     localStorage.removeItem('driver_token');
     localStorage.removeItem('driver_name');
-    document.getElementById('dashboard').style.display = 'none';
-    document.getElementById('login-section').style.display = 'block';
+    
+    // HTML က class="hidden" ကို သုံးထားတဲ့အတွက် ဒီလို ပြင်ထားပါတယ်
+    document.getElementById('dashboard').classList.add('hidden');
+    document.getElementById('login-section').classList.remove('hidden');
     document.getElementById('header-status').innerText = 'Driver Portal';
 }
 
 function showDashboard() {
-    document.getElementById('login-section').style.display = 'none';
-    document.getElementById('dashboard').style.display = 'block';
+    document.getElementById('login-section').classList.add('hidden');
+    document.getElementById('dashboard').classList.remove('hidden');
     document.getElementById('header-status').innerText = `Hi, ${localStorage.getItem('driver_name')}`;
 }
 
@@ -62,7 +64,8 @@ function showDashboard() {
 async function loadDeliveries() {
     const token = localStorage.getItem('driver_token');
     const listDiv = document.getElementById('deliveries-list');
-    listDiv.innerHTML = '<p style="text-align:center; color:var(--text-muted);">Loading...</p>';
+    
+    listDiv.innerHTML = '<p style="text-align:center; color:#94a3b8;">Loading...</p>';
 
     try {
         const res = await fetch(`${API_URL}/api/deliveries`, {
@@ -72,12 +75,12 @@ async function loadDeliveries() {
 
         if (!res.ok) throw new Error(data.error);
 
-        if (data.deliveries.length === 0) {
-            listDiv.innerHTML = '<p style="text-align:center; color:var(--text-muted);">No deliveries assigned.</p>';
+        if (!data.deliveries || data.deliveries.length === 0) {
+            listDiv.innerHTML = '<p style="text-align:center; color:#94a3b8;">No deliveries assigned.</p>';
             return;
         }
 
-        // Card တွေ ဆောက်မယ်
+        // Delivery Card တွေ ဆောက်မယ်
         listDiv.innerHTML = data.deliveries.map(del => `
             <div class="delivery-item">
                 <h3>
@@ -92,21 +95,23 @@ async function loadDeliveries() {
         `).join('');
 
     } catch (err) {
-        listDiv.innerHTML = `<p style="color:var(--danger);">Error: ${err.message}</p>`;
+        listDiv.innerHTML = `<p style="color:#ef4444;">Error: ${err.message}</p>`;
     }
 }
 
+// Status အလိုက် ခလုတ် ပြမယ်
 function renderActionButton(del) {
     if (del.status === 'REQUESTED') {
         return `<button class="action-btn" onclick="updateStatus('${del.id}', 'ACCEPTED')">Accept Delivery</button>`;
     } else if (del.status === 'ACCEPTED') {
         return `<button class="action-btn" onclick="updateStatus('${del.id}', 'PICKED_UP')">Mark as Picked Up</button>`;
     } else if (del.status === 'PICKED_UP') {
-        return `<button class="action-btn" style="background-color:var(--success); color:white;" onclick="updateStatus('${del.id}', 'DELIVERED')">Complete & Deliver</button>`;
+        return `<button class="action-btn" style="background-color:#10b981; color:white;" onclick="updateStatus('${del.id}', 'DELIVERED')">Complete & Deliver</button>`;
     }
     return '';
 }
 
+// Status ပြောင်းတဲ့ Function (မင်း ပို့ထားတဲ့ Code ထဲမှာ ဒါလေး ပြတ်နေတာပါ)
 async function updateStatus(deliveryId, newStatus) {
     const token = localStorage.getItem('driver_token');
     try {
@@ -129,7 +134,7 @@ async function updateStatus(deliveryId, newStatus) {
     }
 }
 
-// Page စဖွင့်တာနဲ့ Token ရှိမရှိ စစ်မယ်
+// Page စဖွင့်တာနဲ့ Token ရှိမရှိ စစ်ပြီး Dashboard ပြမယ်
 window.onload = () => {
     const token = localStorage.getItem('driver_token');
     if (token) {
