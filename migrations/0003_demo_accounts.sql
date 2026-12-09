@@ -1,6 +1,4 @@
 -- F.J. production demo fixtures. Demo-only accounts and fictional deliveries.
-ALTER TABLE drivers ADD COLUMN is_demo INTEGER NOT NULL DEFAULT 0;
-ALTER TABLE deliveries ADD COLUMN is_demo INTEGER NOT NULL DEFAULT 0;
 INSERT OR IGNORE INTO drivers (id,email,password_hash,first_name,last_name,mobile,city,state,zip,vehicle_type,is_online,status,email_verified,is_demo)
 VALUES
 ('fj-demo-driver-01','demo.driver@fjdelivery.test','a1b2c3d4e5f60718293a4b5c6d7e8f90:ad71ed4a4322ed2d87eb6b07008050fb2b77b6c39bc4459db212994540694811','Demo','Driver','+1 503-555-0101','Portland','OR','97201','car',1,'ACTIVE',1,1),
