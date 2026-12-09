@@ -1,3 +1,9 @@
+const API_URL = "https://delivery-api.painghmuhtet.workers.dev"; 
+
+// အောက်ကဟာတွေက မင်း ပို့ထားတဲ့ Code တွေ ဆက်သွားမယ်
+// --- Auth Logic ---
+async function login() {
+...
 // --- Auth Logic ---
 async function login() {
     const email = document.getElementById('email').value;
