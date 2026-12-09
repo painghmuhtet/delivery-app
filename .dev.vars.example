@@ -1,0 +1,6 @@
+# Copy this file to .dev.vars for local development.
+# Replace placeholders with unique secret values.
+# Never commit .dev.vars or real secret values.
+JWT_SECRET=replace-with-a-long-random-secret
+INTERNAL_API_KEY=replace-with-a-separate-random-api-key
+RESEND_API_KEY=re_dummy_key
