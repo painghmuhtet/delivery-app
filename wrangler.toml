@@ -1,11 +1,11 @@
 name = "delivery-api"
 main = "src/index.ts"
-compatibility_date = "2024-03-01"
+compatibility_date = "2026-12-09"
 
 [vars]
 ENVIRONMENT = "production"
 APP_URL = "https://app.mmapp.store"
-ADMIN_URL = "https://admin.mmapp.store"
+ADMIN_URL = "https://app.mmapp.store"
 R2_PUBLIC_URL = "https://cdn.mmapp.store"
 
 [[d1_databases]]
