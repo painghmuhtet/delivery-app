@@ -1,48 +1,29 @@
 import { Env } from '../types';
 import { authenticate } from '../middleware/auth';
-import { getDeliveriesByDriver, getDeliveryById, updateDeliveryStatus, addDeliveryEvent } from '../lib/db';
-
-export async function handleDeliveryRoutes(request: Request, env: Env, path: string): Promise<Response | null> {
-  const method = request.method;
-
-  try {
-    // 1. Driver ရဲ့ Delivery List (GET /api/deliveries)
-    if (path === '/api/deliveries' && method === 'GET') {
-      const user = await authenticate(request, env);
-      const deliveries = await getDeliveriesByDriver(env, user.id);
-      return Response.json({ deliveries });
-    }
-
-    // 2. Delivery တစ်ခုချင်း အသေးစိတ် (GET /api/deliveries/:id)
-    if (path.startsWith('/api/deliveries/') && method === 'GET') {
-      const id = path.split('/')[3];
-      const delivery = await getDeliveryById(env, id);
-      if (!delivery) return Response.json({ error: 'Not found' }, { status: 404 });
-      return Response.json({ delivery });
-    }
-
-    // 3. Status ပြောင်းခြင်း (PATCH /api/deliveries/:id/status)
-    if (path.startsWith('/api/deliveries/') && path.endsWith('/status') && method === 'PATCH') {
-      const user = await authenticate(request, env);
-      const deliveryId = path.split('/')[3];
-      const body: any = await request.json();
-      const newStatus = body.status; // ACCEPTED, PICKED_UP, DELIVERED
-
-      if (!['ACCEPTED', 'PICKED_UP', 'DELIVERED'].includes(newStatus)) {
-        return Response.json({ error: 'Invalid status' }, { status: 400 });
-      }
-
-      // Update လုပ်မယ်
-      await updateDeliveryStatus(env, deliveryId, newStatus, user.id);
-      // Event မှတ်မယ်
-      await addDeliveryEvent(env, deliveryId, newStatus, body.note);
-
-      return Response.json({ message: `Status updated to ${newStatus}` });
-    }
-
-    return null;
-
-  } catch (err: any) {
-    return Response.json({ error: err.message }, { status: 401 });
+import { getDeliveriesByDriver,getDeliveryForDriver,updateDeliveryStatus,addDeliveryEvent } from '../lib/db';
+const json=(data:unknown,status=200)=>Response.json(data,{status});
+export async function handleDeliveryRoutes(request:Request,env:Env,path:string):Promise<Response|null>{
+ try{
+  const user=await authenticate(request,env);
+  if(path==='/api/deliveries'&&request.method==='GET') return json({deliveries:await getDeliveriesByDriver(env,user.id)});
+  const detail=path.match(/^\/api\/deliveries\/([^/]+)$/);
+  if(detail&&request.method==='GET'){
+   const delivery=await getDeliveryForDriver(env,detail[1],user.id);
+   return delivery?json({delivery}):json({error:'Delivery not found'},404);
   }
+  const route=path.match(/^\/api\/deliveries\/([^/]+)\/status$/);
+  if(route&&request.method==='PATCH'){
+   const body=await request.json() as Record<string,unknown>, status=String(body.status||''), id=route[1];
+   if(!['ACCEPTED','PICKED_UP','DELIVERED'].includes(status)) return json({error:'Invalid status'},400);
+   const current=await getDeliveryForDriver(env,id,user.id) as {status?:string}|null;
+   if(!current) return json({error:'Delivery not found or not assigned to this driver'},404);
+   const expected=status==='ACCEPTED'?'REQUESTED':status==='PICKED_UP'?'ACCEPTED':'PICKED_UP';
+   if(current.status!==expected) return json({error:'Invalid status transition'},409);
+   const result=await updateDeliveryStatus(env,id,status,user.id);
+   if(!result.meta?.changes) return json({error:'Delivery changed concurrently'},409);
+   await addDeliveryEvent(env,id,status,typeof body.note==='string'?body.note.slice(0,500):undefined);
+   return json({message:'Delivery status updated',status});
+  }
+  return null;
+ }catch(e){return json({error:e instanceof Error?e.message:'Unauthorized'},401);}
 }
