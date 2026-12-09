@@ -1,18 +1,26 @@
 import { Env } from '../types';
 import { verifyToken } from '../lib/jwt';
+import { getDriverById } from '../lib/db';
 
-export async function authenticate(request: Request, env: Env) {
+export interface AuthenticatedDriver {
+  id: string;
+  email: string;
+}
+
+export async function authenticate(request: Request, env: Env): Promise<AuthenticatedDriver> {
   const authHeader = request.headers.get('Authorization');
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    throw new Error('Missing or invalid token');
+    throw new Error('Unauthorized');
   }
 
-  const token = authHeader.split(' ')[1];
+  const token = authHeader.slice(7).trim();
+  if (!token) throw new Error('Unauthorized');
   const payload = await verifyToken(token, env.JWT_SECRET);
-  
-  if (!payload) {
-    throw new Error('Invalid or expired token');
+  if (!payload || typeof payload.id !== 'string' || typeof payload.email !== 'string') {
+    throw new Error('Unauthorized');
   }
 
-  return payload; // { id, email }
+  const driver = await getDriverById(env, payload.id);
+  if (!driver || driver.status !== 'ACTIVE') throw new Error('Unauthorized');
+  return { id: driver.id, email: driver.email };
 }
