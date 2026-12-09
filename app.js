@@ -142,3 +142,22 @@ window.onload = () => {
         loadDeliveries();
     }
 };
+
+// ဒီ Code လေးကို app.js ရဲ့ အောက်ဆုံးမှာ ထည့်ပါ
+window.onload = () => {
+    // Token ရှိမရှိ စစ်မယ်
+    const token = localStorage.getItem('driver_token');
+    if (token) {
+        showDashboard();
+        loadDeliveries();
+    }
+
+    // Login Form ကို Enter နှိပ်ရင် အလုပ်လုပ်အောင် လုပ်မယ်
+    const loginForm = document.getElementById('login-form');
+    if (loginForm) {
+        loginForm.addEventListener('submit', (e) => {
+            e.preventDefault(); // Page မလန်းအောင် တားမယ်
+            login(); // Login Function ကို ခေါ်မယ်
+        });
+    }
+};
