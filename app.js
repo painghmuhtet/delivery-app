@@ -1,7 +1,13 @@
-// 1. API URL ကို မင်း ချိတ်ထားတဲ့ Custom Domain အတိုင်း ပြောင်းထားပါတယ်
+// API URL ကို သတ်မှတ်ပါ
 const API_URL = "https://api.mmapp.store";
 
-// --- Auth Logic ---
+// --- ခလုတ်တွေ အလှည့်ကျ ပြမယ့် Function ---
+function toggleForms() {
+    document.getElementById('login-section').classList.toggle('hidden');
+    document.getElementById('register-section').classList.toggle('hidden');
+}
+
+// --- Login Logic ---
 async function login() {
     const email = document.getElementById('email').value;
     const password = document.getElementById('password').value;
@@ -10,7 +16,7 @@ async function login() {
 
     btn.disabled = true;
     btn.innerText = 'Signing in...';
-    if (errorDiv) errorDiv.style.display = 'none';
+    errorDiv.style.display = 'none';
 
     try {
         const res = await fetch(`${API_URL}/api/auth/login`, {
@@ -20,47 +26,88 @@ async function login() {
         });
 
         const data = await res.json();
-
         if (!res.ok) throw new Error(data.error || 'Login failed');
 
-        // Token ကို သိမ်းမယ်
         localStorage.setItem('driver_token', data.token);
         localStorage.setItem('driver_name', data.driver.first_name);
         
-        // Dashboard ကို ပြမယ်
         showDashboard();
         loadDeliveries();
 
     } catch (err) {
-        if (errorDiv) {
-            errorDiv.innerText = err.message;
-            errorDiv.style.display = 'block';
-        } else {
-            alert(err.message);
-        }
+        errorDiv.innerText = err.message;
+        errorDiv.style.display = 'block';
     } finally {
         btn.disabled = false;
         btn.innerText = 'Sign in';
     }
 }
 
+// --- Register Logic ---
+async function register(e) {
+    e.preventDefault();
+
+    const btn = document.getElementById('register-btn');
+    const errorDiv = document.getElementById('register-error');
+    
+    const email = document.getElementById('reg-email').value;
+    const password = document.getElementById('reg-password').value;
+    const first_name = document.getElementById('reg-first-name').value;
+    const last_name = document.getElementById('reg-last-name').value;
+    const mobile = document.getElementById('reg-mobile').value;
+
+    btn.disabled = true;
+    btn.innerText = 'Registering...';
+    errorDiv.style.display = 'none';
+
+    try {
+        const res = await fetch(`${API_URL}/api/auth/register`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ 
+                email, 
+                password, 
+                first_name, 
+                last_name, 
+                mobile, 
+                vehicle_type: 'bike' 
+            })
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Registration failed');
+
+        alert('Registered successfully! You can now login.');
+        toggleForms(); 
+        document.getElementById('register-form').reset();
+
+    } catch (err) {
+        errorDiv.innerText = err.message;
+        errorDiv.style.display = 'block';
+    } finally {
+        btn.disabled = false;
+        btn.innerText = 'Register';
+    }
+}
+
+// --- Logout Logic ---
 function logout() {
     localStorage.removeItem('driver_token');
     localStorage.removeItem('driver_name');
-    
-    // HTML က class="hidden" ကို သုံးထားတဲ့အတွက် ဒီလို ပြင်ထားပါတယ်
     document.getElementById('dashboard').classList.add('hidden');
     document.getElementById('login-section').classList.remove('hidden');
     document.getElementById('header-status').innerText = 'Driver Portal';
 }
 
+// --- Dashboard ပြမယ့် Logic ---
 function showDashboard() {
     document.getElementById('login-section').classList.add('hidden');
+    document.getElementById('register-section').classList.add('hidden');
     document.getElementById('dashboard').classList.remove('hidden');
     document.getElementById('header-status').innerText = `Hi, ${localStorage.getItem('driver_name')}`;
 }
 
-// --- Deliveries Logic ---
+// --- Deliveries ဆွဲထုတ်မယ့် Logic ---
 async function loadDeliveries() {
     const token = localStorage.getItem('driver_token');
     const listDiv = document.getElementById('deliveries-list');
@@ -80,7 +127,6 @@ async function loadDeliveries() {
             return;
         }
 
-        // Delivery Card တွေ ဆောက်မယ်
         listDiv.innerHTML = data.deliveries.map(del => `
             <div class="delivery-item">
                 <h3>
@@ -99,7 +145,7 @@ async function loadDeliveries() {
     }
 }
 
-// Status အလိုက် ခလုတ် ပြမယ်
+// --- Status ခလုတ် ပြမယ့် Logic ---
 function renderActionButton(del) {
     if (del.status === 'REQUESTED') {
         return `<button class="action-btn" onclick="updateStatus('${del.id}', 'ACCEPTED')">Accept Delivery</button>`;
@@ -111,7 +157,7 @@ function renderActionButton(del) {
     return '';
 }
 
-// Status ပြောင်းတဲ့ Function (မင်း ပို့ထားတဲ့ Code ထဲမှာ ဒါလေး ပြတ်နေတာပါ)
+// --- Status ပြောင်းမယ့် Logic ---
 async function updateStatus(deliveryId, newStatus) {
     const token = localStorage.getItem('driver_token');
     try {
@@ -125,8 +171,6 @@ async function updateStatus(deliveryId, newStatus) {
         });
 
         if (!res.ok) throw new Error('Failed to update status');
-        
-        // အောင်မြင်ရင် Data ပြန် Load မယ်
         loadDeliveries();
 
     } catch (err) {
@@ -134,30 +178,24 @@ async function updateStatus(deliveryId, newStatus) {
     }
 }
 
-// Page စဖွင့်တာနဲ့ Token ရှိမရှိ စစ်ပြီး Dashboard ပြမယ်
+// --- Page စဖွင့်တာနဲ့ အလုပ်လုပ်မယ့် Logic ---
 window.onload = () => {
     const token = localStorage.getItem('driver_token');
     if (token) {
         showDashboard();
         loadDeliveries();
     }
-};
 
-// ဒီ Code လေးကို app.js ရဲ့ အောက်ဆုံးမှာ ထည့်ပါ
-window.onload = () => {
-    // Token ရှိမရှိ စစ်မယ်
-    const token = localStorage.getItem('driver_token');
-    if (token) {
-        showDashboard();
-        loadDeliveries();
-    }
-
-    // Login Form ကို Enter နှိပ်ရင် အလုပ်လုပ်အောင် လုပ်မယ်
     const loginForm = document.getElementById('login-form');
     if (loginForm) {
         loginForm.addEventListener('submit', (e) => {
-            e.preventDefault(); // Page မလန်းအောင် တားမယ်
-            login(); // Login Function ကို ခေါ်မယ်
+            e.preventDefault();
+            login();
         });
+    }
+
+    const registerForm = document.getElementById('register-form');
+    if (registerForm) {
+        registerForm.addEventListener('submit', register);
     }
 };
