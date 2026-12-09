@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111827"><title>F.J. Delivery — Driver Portal</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#121c2e;--line:#26344a;--text:#f8fafc;--muted:#9aa9bd;--accent:#f59e0b;--green:#22c55e}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#101b30,#080d17);color:var(--text);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+header{padding:24px max(20px,calc((100vw - 960px)/2));border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+.brand{font-weight:800;letter-spacing:.04em}.brand span{color:var(--accent)}main{max-width:960px;margin:36px auto;padding:0 18px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px;box-shadow:0 16px 40px #0004}
+h1{font-size:clamp(28px,5vw,42px);line-height:1.1;margin:0 0 10px}p{color:var(--muted)}label{display:block;font-size:14px;color:var(--muted);margin:14px 0 6px}input{width:100%;padding:13px;border-radius:10px;border:1px solid var(--line);background:#0b1424;color:white;font:inherit}button{border:0;border-radius:10px;background:var(--accent);color:#171717;font-weight:750;padding:12px 18px;font:inherit;cursor:pointer}button.secondary{background:#26344a;color:white}button:disabled{opacity:.5;cursor:wait}.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}.hidden{display:none!important}.status{margin-top:14px;color:var(--muted);min-height:24px}.card{border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:12px}.pill{display:inline-block;padding:3px 9px;border-radius:999px;background:#24344a;color:#cbd5e1;font-size:12px}.muted{color:var(--muted);font-size:14px}.demo{border:1px dashed #7c5a1b;padding:12px;border-radius:12px;margin-top:18px;color:#f8d78a;font-size:14px}footer{max-width:960px;margin:40px auto;padding:0 18px 30px;color:var(--muted);font-size:13px}
+</style></head>
+<body>
+<header><div class="brand">F.J. <span>DELIVERY</span></div><div class="muted">Driver Portal</div></header>
+<main>
+<section id="login" class="panel"><h1>Driver sign in</h1><p>Sign in to view assigned deliveries and update their progress.</p>
+<form id="loginForm"><label for="email">Email</label><input id="email" type="email" autocomplete="username" required><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required><div class="row" style="margin-top:18px"><button id="loginBtn">Sign in</button></div></form>
+<div class="demo"><strong>Demo accounts</strong><br>demo.driver@fjdelivery.test<br>demo.driver2@fjdelivery.test<br>Password: FJDemo2026!<br><span class="muted">Fictional test data only. Do not use for real deliveries.</span></div><div id="loginMsg" class="status" role="status"></div>
+</section>
+<section id="dashboard" class="hidden"><div class="row" style="justify-content:space-between;margin-bottom:18px"><div><h1>My deliveries</h1><div id="welcome" class="muted"></div></div><button id="logout" class="secondary">Sign out</button></div><div id="deliveries"></div><div id="dashMsg" class="status" role="status"></div></section>
+</main><footer>F.J. Delivery · Driver test portal · Demo records are fictional and isolated from real driver data.</footer>
+<script>
+const API='https://delivery-api.painghmuhtet.workers.dev';
+const $=id=>document.getElementById(id);let token='',driver=null;
+function msg(id,text){$(id).textContent=text}
+async function request(path,options={}){const r=await fetch(API+path,{...options,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(options.headers||{})}});const data=await r.json().catch(()=>({error:'Invalid server response'}));if(!r.ok)throw new Error(data.error||'Request failed');return data}
+function showDashboard(){ $('login').classList.add('hidden');$('dashboard').classList.remove('hidden');$('welcome').textContent=driver?driver.first_name+' '+driver.last_name+' · '+driver.email:'';loadDeliveries()}
+function showLogin(){$('dashboard').classList.add('hidden');$('login').classList.remove('hidden')}
+$('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginBtn').disabled=true;msg('loginMsg','Signing in…');try{const data=await request('/api/auth/login',{method:'POST',body:JSON.stringify({email:$('email').value,password:$('password').value})});token=data.token;driver=data.driver;showDashboard();msg('loginMsg','')}catch(err){msg('loginMsg',err.message)}finally{$('loginBtn').disabled=false}});
+async function loadDeliveries(){msg('dashMsg','Loading deliveries…');try{const data=await request('/api/deliveries');const list=data.deliveries||[];$('deliveries').innerHTML='';if(!list.length){$('deliveries').innerHTML='<div class="panel"><p>No deliveries are available for this driver.</p></div>'}for(const d of list){const el=document.createElement('article');el.className='card';const next=d.status==='REQUESTED'?'ACCEPTED':d.status==='ACCEPTED'?'PICKED_UP':d.status==='PICKED_UP'?'DELIVERED':'';el.innerHTML='<div class="row" style="justify-content:space-between"><strong></strong><span class="pill"></span></div><p class="muted"></p><p></p><p class="muted"></p>';el.querySelector('strong').textContent=d.reference_number;el.querySelector('.pill').textContent=d.status;const ps=el.querySelectorAll('p');ps[0].textContent='Recipient: '+d.recipient_name;ps[1].textContent='Pickup: '+d.pickup_addr;ps[2].textContent='Drop-off: '+d.drop_addr;if(next){const b=document.createElement('button');b.style.marginTop='8px';b.textContent='Mark '+next.replace('_',' ');b.addEventListener('click',()=>updateStatus(d.id,next,b));el.appendChild(b)}$('deliveries').appendChild(el)}msg('dashMsg','Loaded '+list.length+' delivery record(s).')}catch(err){msg('dashMsg',err.message)}}
+async function updateStatus(id,status,button){button.disabled=true;try{await request('/api/deliveries/'+encodeURIComponent(id)+'/status',{method:'PATCH',body:JSON.stringify({status})});await loadDeliveries()}catch(err){msg('dashMsg',err.message);button.disabled=false}}
+$('logout').addEventListener('click',()=>{token='';driver=null;$('deliveries').innerHTML='';showLogin()});
+</script></body></html>
