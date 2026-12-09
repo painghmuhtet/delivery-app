@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>F.J. Delivery - Driver Portal</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header>
+        <h1>F.J. <span>DELIVERY</span></h1>
+        <span id="header-status">Driver Portal</span>
+    </header>
+
+    <!-- Login Screen -->
+    <div id="login-screen" class="container">
+        <div class="card">
+            <h2>Driver sign in</h2>
+            <p>Sign in to view assigned deliveries and update their progress.</p>
+            
+            <form id="login-form">
+                <label>Email</label>
+                <input type="email" id="email" required placeholder="demo.driver@fjdelivery.test">
+                
+                <label>Password</label>
+                <input type="password" id="password" required placeholder="FJDemo2026!">
+                
+                <button type="submit" class="btn-primary" id="login-btn">Sign in</button>
+            </form>
+            <div id="login-error" class="error-msg"></div>
+        </div>
+    </div>
+
+    <!-- Dashboard Screen (Hidden initially) -->
+    <div id="dashboard-screen" class="container hidden">
+        <div class="dashboard-header">
+            <div>
+                <h2>Welcome, <span id="driver-name">Driver</span></h2>
+                <p id="driver-status-text">Status: Offline</p>
+            </div>
+            <button id="logout-btn" class="btn-secondary">Logout</button>
+        </div>
+
+        <div class="card">
+            <h3>Available & Active Deliveries</h3>
+            <div id="delivery-list">
+                <p>Loading deliveries...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script -->
+    <script src="app.js"></script>
+</body>
+</html>
